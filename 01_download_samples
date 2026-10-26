@@ -1,1 +1,67 @@
 
+set -euo pipefail
+
+# -----------------------------
+# environment
+# -----------------------------
+
+CONDA_BASE="/software/projects/pawsey0149/groupEnv/miniconda3"
+CONDA_ENV="/scratch/pawsey0149/smohamed/conda_envs/sra_env"
+
+echo "Shell options before activate:"
+set -o | grep nounset
+set +u
+source "$CONDA_BASE/etc/profile.d/conda.sh"
+conda activate "$CONDA_ENV"
+set -u
+
+
+# Set variables
+TEMP_DIR="/path/to/temp"
+SRA_DIR="/path/to/SRA1"
+FASTQ_DIR="/path/to/data"
+ACCESSIONS="/path/to/Sample_IDs.txt"
+
+# Read sample into an array
+mapfile -t SAMPLES < "$ACCESSIONS"
+
+# Get sample ID for this task
+SAMPLE_ID=${SAMPLES[$SLURM_ARRAY_TASK_ID-1]}
+
+# Prepare directories
+mkdir -p $FASTQ_DIR
+mkdir -p $SRA_DIR
+
+echo ""
+echo "$(date) Downloading --> $SAMPLE_ID"
+echo ""
+
+prefetch "$SAMPLE_ID" -p --max-size u -O "$SRA_DIR"
+
+echo ""
+echo "$(date) Finished!"
+echo ""
+echo "Validating file ..."
+echo ""
+
+vdb-validate "$SRA_DIR/${SAMPLE_ID}/${SAMPLE_ID}.sra"
+
+echo ""
+echo "$(date) - Done!"
+echo ""
+echo "Extracting FASTQ from SRA - $SAMPLE_ID"
+echo ""
+
+fasterq-dump -e 32 -p -t "$TEMP_DIR" --outdir "$FASTQ_DIR" "${SRA_DIR}/${SAMPLE_ID}/${SAMPLE_ID}.sra"
+
+echo "$(date) - Done!"
+echo ""
+echo "Compressing the FASTQ"
+echo ""
+
+pigz -p 64 "$FASTQ_DIR/${SAMPLE_ID}_1.fastq"
+pigz -p 64 "$FASTQ_DIR/${SAMPLE_ID}_2.fastq"
+
+echo ""
+echo "$(date) - Done!"
+echo ""
