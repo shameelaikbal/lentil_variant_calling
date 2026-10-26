@@ -1,1 +1,62 @@
 
+#for trimming the accessions using fastp 
+
+#environment
+CONDA_BASE="/path/to/miniconda3"
+CONDA_ENV="/path/to/fastp_env" #conda create -p "$MYSCRATCH/conda_envs/fastp_env" #conda install -c bioconda -c conda-forge fastp
+
+echo "Shell options before activate:"
+set -o | grep nounset
+set +u
+source "$CONDA_BASE/etc/profile.d/conda.sh"
+conda activate "$CONDA_ENV"
+set -u
+
+# read the file containing the FASTQ pairs
+FASTQ_LIST=/path/to/FASTQ_Pairs.txt  #generate using for r1 in *_1.fastq.gz; do     r2=${r1/_1.fastq.gz/_2.fastq.gz};     echo "$(pwd)/$r1 $(pwd)/$r2"; done > FASTQ_Pairs.txt
+QC=/path/to/fastp
+
+# get the corresponding line for the current job array index
+READ1=$(sed -n "${SLURM_ARRAY_TASK_ID}p" $FASTQ_LIST | awk '{print $1}')
+READ2=$(sed -n "${SLURM_ARRAY_TASK_ID}p" $FASTQ_LIST | awk '{print $2}')
+
+# define output file names
+OUT1=$(basename "$READ1" .fastq.gz).clean.fastq.gz
+OUT2=$(basename "$READ2" .fastq.gz).clean.fastq.gz
+
+SAMPLE=${OUT1%%_*}
+ACCESSION=$(echo "$OUT1")
+
+# run fastp
+time srun -m block:block:block fastp \
+        -i "$READ1" \
+        -I "$READ2" \
+        -o "$QC/$OUT1" \
+        -O "$QC/$OUT2" \
+        --detect_adapter_for_pe \
+        --correction \
+        -q 15 \
+        -u 40 \
+        -l 80 \
+        -5 \
+        --cut_front_window_size 1 \
+        --cut_front_mean_quality 10 \
+        -r \
+        --cut_right_window_size 4 \
+        --cut_right_mean_quality 15 \
+        -f 3 \
+        -t 1 \
+        --thread 16 \
+       --html "$QC/${SAMPLE}_fastp.html" \
+       --json "$QC/${SAMPLE}_fastp.json"
+
+echo ""
+echo "Processed $ACCESSION"
+echo ""
+echo "In: $READ1"
+echo "In: $READ2"
+echo ""
+echo "Out1: $OUT1"
+echo "Out2: $OUT2"
+echo ""
+
