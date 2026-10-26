@@ -6,7 +6,7 @@ set -euo pipefail
 # -----------------------------
 
 CONDA_BASE="/software/projects/pawsey0149/groupEnv/miniconda3"
-CONDA_ENV="/scratch/pawsey0149/smohamed/conda_envs/sra_env"
+CONDA_ENV="/psth/to/sra_env"
 
 echo "Shell options before activate:"
 set -o | grep nounset
