@@ -3,7 +3,12 @@
 Reads → marked BAMs → per-interval gVCFs → GenomicsDB → joint-genotyped interval VCFs → merged cohort VCF,
 for 238 lentil whole-genome sequencing samples on Pawsey Setonix.
 
-Adapted from the lab's GATK Nextflow pipeline for a large genome with chromosomes > 512 Mb.
+Adapted from Bergmann et al. GATK Nextflow pipelie https://github.com/tbergmann92/Advanced-Crop-Variant-Discovery for a large genome 
+
+##Data sources
+
+Whole-genome resequencing reads (238 samples)	NCBI SRA BioProject PRJNA1128027, described in https://doi.org/10.1111/tpj.70908
+Reference genome	Lcu.2RBY (Lens culinaris CDC Redberry v2), KnowPulse
 
 ## Contents
 
