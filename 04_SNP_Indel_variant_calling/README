@@ -57,15 +57,7 @@ The interval files must be named `<id>-<anything>.interval_list`: the pipeline u
 the first `-` as the interval ID (`gatk SplitIntervals` names them `0000-scattered.interval_list` and so on).
 
 ### Preparing the reference
-
-```bash
-samtools faidx Lcu.2RBY.chromosomes.fa
-gatk CreateSequenceDictionary -R Lcu.2RBY.chromosomes.fa
-bwa index Lcu.2RBY.chromosomes.fa
-gatk SplitIntervals -R Lcu.2RBY.chromosomes.fa --scatter-count 100 -O intervals
-```
-
-<!-- TODO: confirm this is how the 100 intervals were made, and add where the reference was downloaded from -->
+Available in lentil_variant_calling/03_prepare_reference
 
 ## Running
 
