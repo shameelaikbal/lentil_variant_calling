@@ -1,0 +1,89 @@
+# 04 – Lentil variant calling (GATK, Nextflow)
+
+Reads → marked BAMs → per-interval gVCFs → GenomicsDB → joint-genotyped interval VCFs → merged cohort VCF,
+for 238 lentil whole-genome sequencing samples on Pawsey Setonix.
+
+Adapted from Bergmann et al. https://github.com/tbergmann92/Advanced-Crop-Variant-Discovery
+
+## Contents
+
+| File | What it does |
+|---|---|
+| `lentil_variant_calling.nf` | Full pipeline: mapping → MarkDuplicates → HaplotypeCaller → GenomicsDBImport → GenotypeGVCFs → concat |
+| `lentil_variant_calling.config` | SLURM resources used for the lentil run |
+| `01_eval_tables.sh` | SLURM array (100 tasks): `gatk VariantEval` and `gatk VariantsToTable` on each interval VCF |
+| `02_bcftools_stats.sh` | `bcftools stats` on the merged VCF |
+| `precheck_reference.py` | Optional: reads a reference `.fai` + sample count and prints settings that worked for lentil, scaled to another genome |
+
+## Inputs
+
+| Input | Location (relative to this folder) |
+|---|---|
+| fastp-cleaned reads | `fastp/*_{1,2}.clean.fastq.gz` |
+| Reference | `reference/Lcu.2RBY.chromosomes.fa` with `.fai`, `.dict` and bwa index files |
+| Interval lists | `reference/intervals/*.interval_list` (100 intervals, ~35 Mb each, from `gatk SplitIntervals`) |
+
+
+
+## Running
+
+Test on 1–2 intervals first and check time and memory:
+
+```bash
+nextflow run lentil_variant_calling.nf -c lentil_variant_calling.config \
+  -w /scratch/<project>/<user>/lentil/work_genotype \
+  --intervals "reference/intervals/005[01]-*.interval_list"
+
+sacct -u $USER -S today -o JobName%35,Elapsed,MaxRSS,State
+```
+
+Full run: the same command without `--intervals`. To resume after a stop, add `-resume <SESSION_ID>`
+(the session ID is listed by `nextflow log`), from the same folder and with the same `-w`.
+
+## Outputs
+
+| Output | Location |
+|---|---|
+| Marked BAMs (+ CSI) and duplicate metrics | `results/alignments/marked_duplicates/` |
+| gVCFs (+ `.idx`), one per sample × interval | `gvcfs/` |
+| GenomicsDB workspaces | `results/genomics_db/shards/` |
+| Joint-genotyped interval VCFs (+ `.idx`) | `results/joint_genotyping/` |
+| Merged cohort VCF (+ CSI) | `results/joint_genotyping/merged/Lentil_238.merged.raw.round1.vcf.gz` |
+
+**Reuse of existing outputs:** each stage skips work whose output is already published (marked BAM,
+gVCF or interval VCF), so a stopped run can be picked up without redoing finished work.
+For a completely fresh run, start with empty `results/` and `gvcfs/` folders.
+
+## Lentil-specific settings
+
+| Step | Setting | Why |
+|---|---|---|
+| BAM index | CSI (`samtools index -c`) | BAI cannot index chromosomes > 512 Mb (Chr2 is 614 Mb) |
+| gVCF / VCF | Uncompressed `.vcf` + `.idx` | TBI has the same limit and GATK cannot read CSI |
+| GenomicsDBImport | 5 Mb pieces imported in parallel, `--batch-size 50`, `--genomicsdb-shared-posixfs-optimizations` | One partition per ~35 Mb interval for 238 samples took > 15 h |
+| GenotypeGVCFs | One run per 5 Mb piece, joined with `bcftools concat` | Memory grew along whole intervals until out of memory |
+| Error strategy | `errorStrategy = 'finish'` | The default stops all running jobs when one fails |
+| `bcftools concat` | No `-a` | `-a` needs bgzipped, indexed inputs |
+
+## Software
+
+| Item | Version |
+|---|---|
+| Nextflow | 25.10.4 |
+| Container (bwa, samtools, GATK, bcftools, fastp) | `oras://community.wave.seqera.io/library/bcftools_bwa_fastp_gatk4_samtools:0fe683a5007bf05c` |
+| GATK | 4.6.2 |
+| Cluster | Pawsey Setonix (SLURM) |
+
+<!-- TODO: add bwa, samtools and bcftools versions from the container -->
+
+
+## Next steps
+
+Annotation tables → one variant per 5 kb bin (SNPs and INDELs separately) → GMM clustering → VQSR.
+<!-- TODO: link the folder for that step -->
+
+## Notes
+
+- `/scratch` on Setonix limits the number of files per user (1M). HaplotypeCaller alone creates
+  23,800 task folders; delete the Nextflow work directory once outputs are checked.
+- Files on `/scratch` untouched for 21 days are purged; move final outputs to long-term storage.
