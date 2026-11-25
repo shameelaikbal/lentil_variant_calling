@@ -5,4 +5,4 @@ Code and scripts for optimising SNP, InDel, CNV calling - lentil
 
 #Reference genome - https://knowpulse.usask.ca/genome-assembly/Lcu.2RBY
 
-#Nextflow pipeline for SNP and InDel variant calling adapted from Bergmann et al. https://github.com/tbergmann92/Advanced-Crop-Variant-Discovery
+#GATK Nextflow pipeline for SNP and InDel variant calling adapted from Bergmann et al. https://github.com/tbergmann92/Advanced-Crop-Variant-Discovery for a large genome with chromosomes > 512 Mb
