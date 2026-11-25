@@ -3,31 +3,73 @@
 Reads → marked BAMs → per-interval gVCFs → GenomicsDB → joint-genotyped interval VCFs → merged cohort VCF,
 for 238 lentil whole-genome sequencing samples on Pawsey Setonix.
 
-Adapted from Bergmann et al. https://github.com/tbergmann92/Advanced-Crop-Variant-Discovery
+Adapted from the lab's GATK Nextflow pipeline for a large genome with chromosomes > 512 Mb.
 
 ## Contents
 
 | File | What it does |
 |---|---|
-| `lentil_variant_calling.nf` | Full pipeline: mapping → MarkDuplicates → HaplotypeCaller → GenomicsDBImport → GenotypeGVCFs → concat |
-| `lentil_variant_calling.config` | SLURM resources used for the lentil run |
-| `01_eval_tables.sh` | SLURM array (100 tasks): `gatk VariantEval` and `gatk VariantsToTable` on each interval VCF |
-| `02_bcftools_stats.sh` | `bcftools stats` on the merged VCF |
+| `nextflow/lentil_variant_calling.nf` | Full pipeline: mapping → MarkDuplicates → HaplotypeCaller → GenomicsDBImport → GenotypeGVCFs → concat |
+| `nextflow/lentil_variant_calling.config` | SLURM resources used for the lentil run |
+| `scripts/01_eval_tables.sh` | SLURM array (100 tasks): `gatk VariantEval` and `gatk VariantsToTable` on each interval VCF |
+| `scripts/02_bcftools_stats.sh` | `bcftools stats` on the merged VCF |
 | `precheck_reference.py` | Optional: reads a reference `.fai` + sample count and prints settings that worked for lentil, scaled to another genome |
 
-## Inputs
+## Project folder layout
 
-| Input | Location (relative to this folder) |
-|---|---|
-| fastp-cleaned reads | `fastp/*_{1,2}.clean.fastq.gz` |
-| Reference | `reference/Lcu.2RBY.chromosomes.fa` with `.fai`, `.dict` and bwa index files |
-| Interval lists | `reference/intervals/*.interval_list` (100 intervals, ~35 Mb each, from `gatk SplitIntervals`) |
+The pipeline looks for its inputs relative to the folder that contains the `.nf` file.
+Create a project folder like this and copy the `.nf` and `.config` into it:
 
+```
+lentil/                                   <- project folder; run Nextflow from here
+├── lentil_variant_calling.nf
+├── lentil_variant_calling.config
+├── fastp/                                <- fastp-cleaned reads, one pair per sample
+│   ├── SRR29534506_1.clean.fastq.gz
+│   ├── SRR29534506_2.clean.fastq.gz
+│   └── ...
+└── reference/
+    ├── Lcu.2RBY.chromosomes.fa
+    ├── Lcu.2RBY.chromosomes.fa.fai       <- samtools faidx
+    ├── Lcu.2RBY.chromosomes.dict         <- gatk CreateSequenceDictionary
+    ├── Lcu.2RBY.chromosomes.fa.amb       <- bwa index (.amb .ann .bwt .pac .sa)
+    ├── ...
+    └── intervals/                        <- gatk SplitIntervals
+        ├── 0000-scattered.interval_list
+        ├── ...
+        └── 0099-scattered.interval_list
+```
 
+Created by the pipeline:
+
+```
+lentil/
+├── results/
+│   ├── alignments/marked_duplicates/     <- <sample>.marked.bam (+ .csi), dup_metrics.txt
+│   ├── genomics_db/shards/               <- GenomicsDB workspace per interval
+│   └── joint_genotyping/                 <- Lentil_238.<interval>.round1.vcf (+ .idx)
+│       └── merged/                       <- Lentil_238.merged.raw.round1.vcf.gz (+ .csi)
+├── gvcfs/                                <- <sample>.<interval>.round1.g.vcf (+ .idx)
+└── work_*/                               <- Nextflow work directory; delete after checking outputs
+```
+
+The interval files must be named `<id>-<anything>.interval_list`: the pipeline uses the part before
+the first `-` as the interval ID (`gatk SplitIntervals` names them `0000-scattered.interval_list` and so on).
+
+### Preparing the reference
+
+```bash
+samtools faidx Lcu.2RBY.chromosomes.fa
+gatk CreateSequenceDictionary -R Lcu.2RBY.chromosomes.fa
+bwa index Lcu.2RBY.chromosomes.fa
+gatk SplitIntervals -R Lcu.2RBY.chromosomes.fa --scatter-count 100 -O intervals
+```
+
+<!-- TODO: confirm this is how the 100 intervals were made, and add where the reference was downloaded from -->
 
 ## Running
 
-Test on 1–2 intervals first and check time and memory:
+From the project folder, test on 1–2 intervals first and check time and memory:
 
 ```bash
 nextflow run lentil_variant_calling.nf -c lentil_variant_calling.config \
@@ -39,16 +81,6 @@ sacct -u $USER -S today -o JobName%35,Elapsed,MaxRSS,State
 
 Full run: the same command without `--intervals`. To resume after a stop, add `-resume <SESSION_ID>`
 (the session ID is listed by `nextflow log`), from the same folder and with the same `-w`.
-
-## Outputs
-
-| Output | Location |
-|---|---|
-| Marked BAMs (+ CSI) and duplicate metrics | `results/alignments/marked_duplicates/` |
-| gVCFs (+ `.idx`), one per sample × interval | `gvcfs/` |
-| GenomicsDB workspaces | `results/genomics_db/shards/` |
-| Joint-genotyped interval VCFs (+ `.idx`) | `results/joint_genotyping/` |
-| Merged cohort VCF (+ CSI) | `results/joint_genotyping/merged/Lentil_238.merged.raw.round1.vcf.gz` |
 
 **Reuse of existing outputs:** each stage skips work whose output is already published (marked BAM,
 gVCF or interval VCF), so a stopped run can be picked up without redoing finished work.
@@ -76,14 +108,19 @@ For a completely fresh run, start with empty `results/` and `gvcfs/` folders.
 
 <!-- TODO: add bwa, samtools and bcftools versions from the container -->
 
+## Run record
+
+| Item | Value |
+|---|---|
+| Samples | 238 |
+| Intervals | 100 |
+| Date | November 2026 |
+| Nextflow session ID | <!-- TODO --> |
+| Total variants / SNPs / INDELs (VariantEval) | <!-- TODO --> |
 
 ## Next steps
 
 Annotation tables → one variant per 5 kb bin (SNPs and INDELs separately) → GMM clustering → VQSR.
 <!-- TODO: link the folder for that step -->
 
-## Notes
 
-- `/scratch` on Setonix limits the number of files per user (1M). HaplotypeCaller alone creates
-  23,800 task folders; delete the Nextflow work directory once outputs are checked.
-- Files on `/scratch` untouched for 21 days are purged; move final outputs to long-term storage.
