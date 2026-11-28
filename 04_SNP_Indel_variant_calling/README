@@ -10,22 +10,10 @@ Adapted from Bergmann et al. GATK Nextflow pipelie https://github.com/tbergmann9
 Whole-genome resequencing reads (238 samples)	NCBI SRA BioProject PRJNA1128027, described in https://doi.org/10.1111/tpj.70908
 Reference genome	Lcu.2RBY (Lens culinaris CDC Redberry v2), KnowPulse
 
-## Contents
-
-| File | What it does |
-|---|---|
-| `nextflow/lentil_variant_calling.nf` | Full pipeline: mapping → MarkDuplicates → HaplotypeCaller → GenomicsDBImport → GenotypeGVCFs → concat |
-| `nextflow/lentil_variant_calling.config` | SLURM resources used for the lentil run |
-| `scripts/01_eval_tables.sh` | SLURM array (100 tasks): `gatk VariantEval` and `gatk VariantsToTable` on each interval VCF |
-| `scripts/02_bcftools_stats.sh` | `bcftools stats` on the merged VCF |
-| `precheck_reference.py` | Optional: reads a reference `.fai` + sample count and prints settings that worked for lentil, scaled to another genome |
-
-## Project folder layout
 
 The pipeline looks for its inputs relative to the folder that contains the `.nf` file.
 Create a project folder like this and copy the `.nf` and `.config` into it:
 
-```
 lentil/                                   <- project folder; run Nextflow from here
 ├── lentil_variant_calling.nf
 ├── lentil_variant_calling.config
@@ -43,11 +31,9 @@ lentil/                                   <- project folder; run Nextflow from h
         ├── 0000-scattered.interval_list
         ├── ...
         └── 0099-scattered.interval_list
-```
 
 Created by the pipeline:
 
-```
 lentil/
 ├── results/
 │   ├── alignments/marked_duplicates/     <- <sample>.marked.bam (+ .csi), dup_metrics.txt
@@ -56,68 +42,10 @@ lentil/
 │       └── merged/                       <- Lentil_238.merged.raw.round1.vcf.gz (+ .csi)
 ├── gvcfs/                                <- <sample>.<interval>.round1.g.vcf (+ .idx)
 └── work_*/                               <- Nextflow work directory; delete after checking outputs
-```
 
-The interval files must be named `<id>-<anything>.interval_list`: the pipeline uses the part before
-the first `-` as the interval ID (`gatk SplitIntervals` names them `0000-scattered.interval_list` and so on).
 
-### Preparing the reference
-Available in lentil_variant_calling/03_prepare_reference
 
-## Running
 
-From the project folder, test on 1–2 intervals first and check time and memory:
 
-```bash
-nextflow run lentil_variant_calling.nf -c lentil_variant_calling.config \
-  -w /scratch/<project>/<user>/lentil/work_genotype \
-  --intervals "reference/intervals/005[01]-*.interval_list"
-
-sacct -u $USER -S today -o JobName%35,Elapsed,MaxRSS,State
-```
-
-Full run: the same command without `--intervals`. To resume after a stop, add `-resume <SESSION_ID>`
-(the session ID is listed by `nextflow log`), from the same folder and with the same `-w`.
-
-**Reuse of existing outputs:** each stage skips work whose output is already published (marked BAM,
-gVCF or interval VCF), so a stopped run can be picked up without redoing finished work.
-For a completely fresh run, start with empty `results/` and `gvcfs/` folders.
-
-## Lentil-specific settings
-
-| Step | Setting | Why |
-|---|---|---|
-| BAM index | CSI (`samtools index -c`) | BAI cannot index chromosomes > 512 Mb (Chr2 is 614 Mb) |
-| gVCF / VCF | Uncompressed `.vcf` + `.idx` | TBI has the same limit and GATK cannot read CSI |
-| GenomicsDBImport | 5 Mb pieces imported in parallel, `--batch-size 50`, `--genomicsdb-shared-posixfs-optimizations` | One partition per ~35 Mb interval for 238 samples took > 15 h |
-| GenotypeGVCFs | One run per 5 Mb piece, joined with `bcftools concat` | Memory grew along whole intervals until out of memory |
-| Error strategy | `errorStrategy = 'finish'` | The default stops all running jobs when one fails |
-| `bcftools concat` | No `-a` | `-a` needs bgzipped, indexed inputs |
-
-## Software
-
-| Item | Version |
-|---|---|
-| Nextflow | 25.10.4 |
-| Container (bwa, samtools, GATK, bcftools, fastp) | `oras://community.wave.seqera.io/library/bcftools_bwa_fastp_gatk4_samtools:0fe683a5007bf05c` |
-| GATK | 4.6.2 |
-| Cluster | Pawsey Setonix (SLURM) |
-
-<!-- TODO: add bwa, samtools and bcftools versions from the container -->
-
-## Run record
-
-| Item | Value |
-|---|---|
-| Samples | 238 |
-| Intervals | 100 |
-| Date | November 2026 |
-| Nextflow session ID | <!-- TODO --> |
-| Total variants / SNPs / INDELs (VariantEval) | <!-- TODO --> |
-
-## Next steps
-
-Annotation tables → one variant per 5 kb bin (SNPs and INDELs separately) → GMM clustering → VQSR.
-<!-- TODO: link the folder for that step -->
 
 
