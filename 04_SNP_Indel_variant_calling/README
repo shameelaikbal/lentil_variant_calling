@@ -52,11 +52,11 @@ lentil/
 
 Follows the GMM step of Bergmann et al. (`Case_Study_1_Bnapus`).
 
-| Script 
-|
-| `scripts/03_subset_5kb.sh` - One random SNP and one random INDEL per 5 kb bin (seed 42) 
-| `gmm/Clustering_Round1_Lentil_SNPs.r` -  GMM on SNP annotations (k = 5) → SNP training sets 
-| `gmm/Clustering_Round1_Lentil_INDELs.r` - GMM on INDEL annotations (k = 5) → INDEL training sets |
+| Script | What it does |
+|---|---|
+| `scripts/03_subset_5kb.sh` | One random SNP and one random INDEL per 5 kb bin (seed 42) |
+| `gmm/Clustering_Round1_Lentil_SNPs.r` | GMM on SNP annotations (k = 5) → SNP training sets |
+| `gmm/Clustering_Round1_Lentil_INDELs.r` | GMM on INDEL annotations (k = 5) → INDEL training sets |
 
 Set the `setwd()` line at the top of each R script to the folder with the subset `.tsv`. Training sets are written to `TRAINING/`.
 R and package versions are in `gmm/package_versions_*.tsv`.
@@ -69,6 +69,9 @@ R and package versions are in `gmm/package_versions_*.tsv`.
 | INDEL Very_Good | ≥ 0.7 | 79,280 |
 | INDEL Good | ≥ 0.7 | 79,538 |
 | INDEL Medium | ≥ 0.7 | 57,626 |
+
+Lentil changes to the lab scripts: no SNP-array truth set, and k = 5 for both SNPs and INDELs.
+
 
 
 
