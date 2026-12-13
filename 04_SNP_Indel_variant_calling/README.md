@@ -12,7 +12,7 @@ Adapted from Bergmann et al. GATK Nextflow pipeline https://github.com/tbergmann
 | Whole-genome resequencing reads (238 samples) | NCBI SRA BioProject PRJNA1128027, described in https://doi.org/10.1111/tpj.70908 |
 | Reference genome | Lcu.2RBY (*Lens culinaris* CDC Redberry v2), KnowPulse |
 
-The pipeline looks for its inputs relative to the folder that contains the `.nf` file.
+The nextflow pipeline looks for its inputs relative to the folder that contains the `.nf` file.
 Create a project folder like this and copy the `.nf` and `.config` into it:
 
 ```
@@ -35,7 +35,7 @@ lentil/                                   <- project folder; run Nextflow from h
         └── 0099-scattered.interval_list
 ```
 
-Created by the pipeline:
+Created by the nextflow pipeline:
 
 ```
 lentil/
