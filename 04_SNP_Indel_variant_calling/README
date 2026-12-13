@@ -70,7 +70,7 @@ R and package versions are in `gmm/package_versions_*.tsv`.
 | INDEL Good | ≥ 0.7 | 79,538 |
 | INDEL Medium | ≥ 0.7 | 57,626 |
 
-Lentil changes to the lab scripts: no SNP-array truth set, and k = 5 for both SNPs and INDELs.
+
 
 
 
