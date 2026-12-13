@@ -58,8 +58,6 @@ Follows the GMM step of Bergmann et al. (`Case_Study_1_Bnapus`).
 | `gmm/Clustering_Round1_Lentil_SNPs.r` | GMM on SNP annotations (k = 5) → SNP training sets |
 | `gmm/Clustering_Round1_Lentil_INDELs.r` | GMM on INDEL annotations (k = 5) → INDEL training sets |
 
-Set the `setwd()` line at the top of each R script to the folder with the subset `.tsv`. Training sets are written to `TRAINING/`.
-R and package versions are in `gmm/package_versions_*.tsv`.
 
 | Training set | Cut-off | Variants |
 |---|---|---|
