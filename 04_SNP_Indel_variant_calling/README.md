@@ -59,14 +59,7 @@ Follows the GMM step of Bergmann et al. (`Case_Study_1_Bnapus`).
 | `gmm/Clustering_Round1_Lentil_INDELs.r` | GMM on INDEL annotations (k = 5) → INDEL training sets |
 
 
-| Training set | Cut-off | Variants |
-|---|---|---|
-| SNP Good | ≥ 0.8 | 51,539 |
-| SNP Medium | ≥ 0.7 | 153,032 |
-| SNP Medium (alternative) | ≥ 0.9 | 107,180 |
-| INDEL Very_Good | ≥ 0.7 | 79,280 |
-| INDEL Good | ≥ 0.7 | 79,538 |
-| INDEL Medium | ≥ 0.7 | 57,626 |
+
 
 
 
